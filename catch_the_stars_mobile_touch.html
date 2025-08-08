@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Catch the Stars - Mobile</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: black;
+    color: white;
+    font-family: sans-serif;
+  }
+  canvas {
+    display: block;
+    background: #000022;
+  }
+  #controls {
+    position: fixed;
+    bottom: 10px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+  }
+  .btn {
+    display: inline-block;
+    width: 60px;
+    height: 60px;
+    margin: 5px;
+    background: rgba(255,255,255,0.2);
+    color: white;
+    font-size: 2em;
+    line-height: 60px;
+    border-radius: 10px;
+    user-select: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="controls">
+  <div class="btn" id="left">⬅</div>
+  <div class="btn" id="right">➡</div>
+  <div class="btn" id="teleport">🚀</div>
+</div>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let player = {x: canvas.width/2, y: canvas.height-50, size: 20, speed: 5};
+let stars = [];
+let score = 0;
+
+// Управление
+let moveLeft = false;
+let moveRight = false;
+
+document.getElementById('left').addEventListener('touchstart', () => moveLeft = true);
+document.getElementById('left').addEventListener('touchend', () => moveLeft = false);
+
+document.getElementById('right').addEventListener('touchstart', () => moveRight = true);
+document.getElementById('right').addEventListener('touchend', () => moveRight = false);
+
+document.getElementById('teleport').addEventListener('touchstart', () => {
+    player.x = Math.random() * (canvas.width - player.size);
+});
+
+// Генерация звёзд
+function spawnStar() {
+    stars.push({x: Math.random()*canvas.width, y: -10, size: 10, speed: 2+Math.random()*3});
+}
+setInterval(spawnStar, 1000);
+
+function update() {
+    if (moveLeft) player.x -= player.speed;
+    if (moveRight) player.x += player.speed;
+    if (player.x < 0) player.x = 0;
+    if (player.x > canvas.width - player.size) player.x = canvas.width - player.size;
+
+    for (let i=stars.length-1; i>=0; i--) {
+        stars[i].y += stars[i].speed;
+        if (stars[i].y > canvas.height) {
+            stars.splice(i,1);
+            continue;
+        }
+        if (stars[i].x < player.x+player.size &&
+            stars[i].x+stars[i].size > player.x &&
+            stars[i].y < player.y+player.size &&
+            stars[i].y+stars[i].size > player.y) {
+            stars.splice(i,1);
+            score++;
+        }
+    }
+}
+
+function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = 'yellow';
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+    ctx.fillStyle = 'white';
+    for (let star of stars) {
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI*2);
+        ctx.fill();
+    }
+    ctx.fillStyle = 'white';
+    ctx.font = '20px Arial';
+    ctx.fillText('Score: ' + score, 10, 30);
+}
+
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+gameLoop();
+</script>
+</body>
+</html>
